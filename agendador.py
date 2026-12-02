@@ -31,22 +31,20 @@ def log(msg):
 
 
 def selecionar_linhas(empresa, cfg_empresa):
-    """Linhas do Metabase dos planos escolhidos, ate o limite de clientes."""
-    planos = set(cfg_empresa["planos"])
-    linhas = [r for r in mb.baixar_linhas_metabase(empresa) if r.get("plano") in planos]
-    limite = int(cfg_empresa.get("limite_clientes") or 0)
-    return linhas[:limite] if limite > 0 else linhas
+    """Retorna todas as linhas elegiveis da consulta, independente do plano."""
+    del cfg_empresa
+    return mb.baixar_linhas_metabase(empresa)
 
 
 def executar_empresa(empresa, cfg_empresa, estado):
     momento = ag.agora()
     registro = {"data": momento.date().isoformat(), "iniciado": momento.isoformat(),
-                "modo": cfg_empresa["modo"], "planos": cfg_empresa["planos"], "status": "rodando"}
+                "modo": cfg_empresa["modo"], "planos": ["TODOS"], "status": "rodando"}
     estado["empresas"][empresa] = registro
     ag.salvar_estado(estado)
     try:
         linhas = selecionar_linhas(empresa, cfg_empresa)
-        log(f"{empresa}: {len(linhas)} cliente(s) nos planos {cfg_empresa['planos']} - modo {cfg_empresa['modo']}")
+        log(f"{empresa}: {len(linhas)} cliente(s) em TODOS os planos - modo {cfg_empresa['modo']}")
         res = execucao_lote.rodar_lote(
             empresa, linhas, EXECUTADO_POR, modo=cfg_empresa["modo"], aviso=log,
         )

@@ -7,9 +7,10 @@ agendamentos.json (configuracao, uma entrada por empresa):
   ativo            - liga/desliga o agendamento da empresa
   horario          - "HH:MM", horario de Manaus (UTC-4)
   dias_semana      - 0=segunda ... 6=domingo
-  planos           - nomes exatos dos planos (como vem no Metabase)
+  planos           - reservado para compatibilidade; vazio significa TODOS
   modo             - "simulacao" (so calcula) ou "real" (cancela de verdade)
-  limite_clientes  - maximo de clientes por execucao (0 = sem limite)
+  limite_clientes  - mantido no formato para compatibilidade; o agendador
+                      processa todos os clientes elegiveis dos planos
 
 saidas/agendador_estado.json (estado, gravado pelo agendador): ultima
 execucao por empresa + batimento do agendador (pra tela saber se ele esta
@@ -40,7 +41,7 @@ def agora():
 def config_padrao():
     return {
         e: {"ativo": False, "horario": "08:00", "dias_semana": [0, 1, 2, 3, 4], "planos": [],
-            "modo": "simulacao", "limite_clientes": 5}
+            "modo": "simulacao", "limite_clientes": 0}
         for e in empresas.EMPRESAS
     }
 
@@ -79,7 +80,7 @@ def salvar_estado(estado):
 def deve_rodar(cfg_empresa, ultima_data, momento):
     """True se a empresa esta ativa, hoje e dia marcado, ja passou do horario
     (dentro da janela) e ainda nao rodou hoje."""
-    if not cfg_empresa.get("ativo") or not cfg_empresa.get("planos"):
+    if not cfg_empresa.get("ativo"):
         return False
     if momento.weekday() not in cfg_empresa.get("dias_semana", []):
         return False
@@ -92,7 +93,7 @@ def deve_rodar(cfg_empresa, ultima_data, momento):
 
 def proxima_execucao(cfg_empresa, momento):
     """Proximo horario marcado (datetime) ou None se desligado."""
-    if not cfg_empresa.get("ativo") or not cfg_empresa.get("planos") or not cfg_empresa.get("dias_semana"):
+    if not cfg_empresa.get("ativo") or not cfg_empresa.get("dias_semana"):
         return None
     hh, mm = (int(x) for x in cfg_empresa.get("horario", "08:00").split(":"))
     for d in range(8):

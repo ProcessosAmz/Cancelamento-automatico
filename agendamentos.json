@@ -1,26 +1,22 @@
 {
   "amazonet": {
-    "ativo": false,
+    "ativo": true,
     "horario": "10:00",
     "dias_semana": [
       2
     ],
-    "planos": [
-      "PA_RE_COM FIDELIDADE_ESMERALDA 600 Mbps + SVA"
-    ],
+    "planos": [],
     "modo": "real",
-    "limite_clientes": 5
+    "limite_clientes": 0
   },
   "mania": {
-    "ativo": false,
+    "ativo": true,
     "horario": "09:30",
     "dias_semana": [
       2
     ],
-    "planos": [
-      "MAO_RE_COM FIDELIDADE_SUPER 500 Mbps"
-    ],
+    "planos": [],
     "modo": "real",
-    "limite_clientes": 5
+    "limite_clientes": 0
   }
 }

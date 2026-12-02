@@ -1,4 +1,6 @@
 .env
+.venv/
+venv/
 keys.env
 token_cache*.json
 saidas/

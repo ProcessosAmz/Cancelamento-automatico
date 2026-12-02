@@ -26,6 +26,7 @@ import empresas
 import hubsoft as h
 import metabase_cancelamento as mb
 import painel_agendamento
+import tela_regularizacao
 
 st.set_page_config(page_title="Cancelamento automatico", layout="wide")
 
@@ -151,10 +152,10 @@ def render(empresa):
     )
 
     # ---------------------------------------------------------------------------
-    # Automacao de cancelamento (por plano) - MODO SIMULACAO
+    # Automacao de cancelamento - TODOS OS PLANOS
     # ---------------------------------------------------------------------------
     st.markdown("---")
-    st.subheader("Automacao de cancelamento por plano (simulacao)")
+    st.subheader("Automacao de cancelamento - todos os planos (simulacao)")
     st.warning(
         "MODO SIMULACAO: o botao abaixo so calcula e mostra o que seria feito, "
         "cliente por cliente (faturas a apagar, fatura proporcional, multa, "
@@ -163,30 +164,17 @@ def render(empresa):
         "exatos de alguns endpoints (ver automacao_cancelamento.py)."
     )
 
-    planos_da_tabela = resumo_plano["Plano"].tolist()
-    df_automacao = df_filtrado.iloc[0:0]
+    planos_da_tabela = sorted(df["plano"].dropna().unique().tolist())
+    planos_automacao = planos_da_tabela
+    plano_automacao = "TODOS OS PLANOS"
+    df_automacao = df.reset_index(drop=True)
     if not planos_da_tabela:
-        st.info("Nenhum plano disponivel com os filtros atuais.")
+        st.info("Nenhum plano disponivel na consulta.")
     else:
-        planos_automacao = st.multiselect(
-            "Escolha os planos (um ou mais - lista dinamica, mesma da tabela acima)",
-            planos_da_tabela,
-            default=planos_da_tabela[:1],
-            key=f"planos_automacao_{empresa}",
+        st.info(
+            f"{len(df_automacao)} cliente(s) de todos os {len(planos_automacao)} plano(s) entrarao na automacao "
+            "(os filtros acima sao usados apenas na consulta/tabela e nao limitam a automacao)."
         )
-        # texto dos planos escolhidos, usado nas mensagens/confirmacao/log
-        plano_automacao = " + ".join(planos_automacao) or "(nenhum plano)"
-        # dinamico: recalcula toda vez que o filtro em cima ou os planos escolhidos mudam
-        df_automacao = df_filtrado[df_filtrado["plano"].isin(planos_automacao)].reset_index(drop=True)
-        if not planos_automacao:
-            st.warning("Escolha pelo menos um plano.")
-        else:
-            st.info(
-                f"{len(df_automacao)} cliente(s) de {len(planos_automacao)} plano(s) entrarao na simulacao: "
-                + "; ".join(
-                    f"{p} ({int((df_automacao['plano'] == p).sum())})" for p in planos_automacao
-                )
-            )
 
         if st.button(f"Rodar automacao (simulacao) - {len(df_automacao)} cliente(s)", type="primary"):
             linhas = df_automacao.to_dict("records")
@@ -517,7 +505,7 @@ def render(empresa):
     # ---------------------------------------------------------------------------
     st.markdown("---")
     if planos_da_tabela:
-        st.subheader(f"Clientes do(s) plano(s) selecionado(s): {plano_automacao}")
+        st.subheader(f"Clientes de todos os planos: {plano_automacao}")
     else:
         st.subheader("Clientes")
     renomeia = {
@@ -594,9 +582,11 @@ empresa_sel = st.sidebar.radio(
     horizontal=True,
     key="empresa_sel",
 )
-tela_sel = st.sidebar.radio("Tela", ["Cancelamento", "Agendamento"], horizontal=True, key="tela_sel")
+tela_sel = st.sidebar.radio("Tela", ["Cancelamento", "Agendamento", "Regularização de Atendimentos Antigos"], horizontal=True, key="tela_sel")
 st.sidebar.markdown("---")
-if tela_sel == "Agendamento":
+if tela_sel == "Regularização de Atendimentos Antigos":
+    tela_regularizacao.render(empresa_sel, empresas.get(empresa_sel)["nome"])
+elif tela_sel == "Agendamento":
     painel_agendamento.render(
         empresa_sel,
         empresas.get(empresa_sel)["nome"],

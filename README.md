@@ -83,8 +83,9 @@ Toda vez que for usar, só repete estes passos (não precisa reinstalar nada):
   a multa.
 - Tabela com a quantidade de clientes por plano que já atingiram 75+ dias de
   suspensão por débito.
-- Um seletor de plano (a lista é a mesma da tabela acima) que, ao escolher,
-  já mostra e filtra só os clientes daquele plano nas tabelas abaixo.
+- Os filtros e tabelas podem ser usados para consulta. A automação ignora esses
+  filtros e processa todos os planos e todos os clientes encontrados pela
+  consulta da empresa.
 - Botão **"Rodar automação (simulação)"**: roda cliente por cliente e mostra
   o passo a passo que seria executado (apagar faturas vencidas, gerar a
   fatura proporcional que as substitui, cobrar multa quando aplicável, abrir
@@ -92,7 +93,7 @@ Toda vez que for usar, só repete estes passos (não precisa reinstalar nada):
   chamar a API de verdade. Salva um log da simulação em `saidas/`.
 - Botão **"Iniciar lote REAL"** (só libera depois de marcar a caixa de
   confirmação): executa esses passos de verdade no HubSoft para os clientes
-  do plano selecionado **em blocos de 5** (10 segundos entre um cliente e
+  todos os planos **em blocos de 5** (10 segundos entre um cliente e
   outro). Depois de cada bloco o lote para e mostra os 5 processados; você
   confere e clica **"Aprovar e rodar os próximos 5"** (ou **"Encerrar o lote
   aqui"**). Avisos na tela mostram na hora cada cliente com pendência/falha;
@@ -106,8 +107,8 @@ Toda vez que for usar, só repete estes passos (não precisa reinstalar nada):
 
 No menu lateral, em **Tela**, escolha **Agendamento**. Para cada empresa dá
 para configurar: ligar/desligar, **horário** (de Manaus), **dias da semana**,
-**quais planos** rodam, **modo** (Simulação ou REAL) e o **máximo de
-clientes por execução**. Clique em **Salvar agendamento** — fica gravado em
+**todos os planos, **modo** (Simulação ou REAL) e o limite fica desativado para
+processar todos os clientes. Clique em **Salvar agendamento** — fica gravado em
 `agendamentos.json`. A tela mostra a próxima execução e o resultado da
 última (com a lista de quem precisa de atenção).
 
@@ -133,8 +134,24 @@ python agendador.py
 
 Ele confere a configuração a cada minuto e roda cada empresa uma vez por dia,
 no horário marcado (até 60 minutos depois, se estava desligado na hora
-exata). No modo REAL ele cancela sozinho, sem a aprovação de 5 em 5 da tela —
-comece em **Simulação** e com um limite pequeno de clientes.
+exata). No modo REAL ele cancela sozinho, sem aprovação entre blocos e
+processa todos os clientes dos planos configurados.
+
+## 6. Execução totalmente autônoma no servidor
+
+O script do agendador processa todos os clientes encontrados em todos os planos;
+não há limite de quantidade na execução agendada.
+
+Execute uma vez no servidor:
+
+```
+powershell -ExecutionPolicy Bypass -File .\instalar_tarefa_agendador.ps1
+```
+
+O instalador cria o ambiente virtual, instala as dependencias e registra uma
+tarefa do Windows executada pela conta `SYSTEM`, sem depender de usuario
+logado. A tarefa começa no boot do servidor e verifica os agendamentos a cada
+5 minutos. No modo REAL ela cancela diretamente, sem aprovação entre blocos.
 
 ## 5. Se der algum erro
 

@@ -8,3 +8,5 @@ cd /d "%~dp0"
 if not exist saidas mkdir saidas
 set PYTHONIOENCODING=utf-8
 "%~dp0venv\Scripts\python.exe" "%~dp0agendador.py" --uma-vez >> "%~dp0saidas\agendador.log" 2>&1
+set EXITCODE=%ERRORLEVEL%
+exit /b %EXITCODE%

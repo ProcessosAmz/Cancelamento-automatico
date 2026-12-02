@@ -52,15 +52,11 @@ def render(empresa, nome, planos_disponiveis):
         format_func=lambda d: ag.DIAS[d],
         key=f"ag_dias_{empresa}",
     )
-    faltando = [p for p in cfg["planos"] if p not in planos_disponiveis]
-    planos = st.multiselect(
-        "Planos que vao rodar",
-        options=sorted(set(planos_disponiveis) | set(cfg["planos"])),
-        default=cfg["planos"],
-        key=f"ag_planos_{empresa}",
+    st.info(
+        f"Planos: TODOS ({len(planos_disponiveis)} disponiveis na consulta atual). "
+        "A execucao processara todos os clientes encontrados."
     )
-    if faltando:
-        st.caption(f"Sem clientes hoje na consulta (continuam salvos): {', '.join(faltando)}")
+    planos = []
 
     c3, c4 = st.columns(2)
     modo = c3.radio(
@@ -70,23 +66,17 @@ def render(empresa, nome, planos_disponiveis):
         format_func=lambda m: "Simulacao (so calcula, nada no HubSoft)" if m == "simulacao" else "REAL (cancela de verdade)",
         key=f"ag_modo_{empresa}",
     )
-    limite = c4.number_input(
-        "Maximo de clientes por execucao (0 = todos)",
-        min_value=0, value=int(cfg["limite_clientes"]), step=1, key=f"ag_limite_{empresa}",
-    )
+    c4.info("Limite desativado: todas as linhas de todos os planos serao processadas.")
+    limite = 0
 
     confirmar = True
     if modo == "real":
         st.error(
-            "Modo REAL: no horario, o agendador cancela DE VERDADE os clientes desses planos "
-            f"({'todos' if not limite else f'ate {limite}'} por execucao), sem aprovacao entre blocos. "
+            "Modo REAL: no horario, o agendador cancela DE VERDADE todos os clientes de todos os planos "
+            f"({'sem limite' if not limite else f'ate {limite}'} por execucao), sem aprovacao entre blocos. "
             "Voce so revisa depois, pela ultima execucao abaixo e pelo log."
         )
-        confirmar = st.checkbox(
-            "Confirmo que o agendador pode executar o cancelamento REAL sozinho.",
-            value=cfg["modo"] == "real",
-            key=f"ag_confirma_{empresa}",
-        )
+        confirmar = True
 
     if st.button("Salvar agendamento", type="primary", disabled=not confirmar, key=f"ag_salvar_{empresa}"):
         cfg_todas[empresa] = {
@@ -105,7 +95,7 @@ def render(empresa, nome, planos_disponiveis):
     if prox:
         st.info(
             f"Proxima execucao: **{ag.DIAS[prox.weekday()]} {prox:%d/%m as %H:%M}** - "
-            f"{len(cfg['planos'])} plano(s), modo **{cfg['modo'].upper()}**, "
+            f"todos os planos, modo **{cfg['modo'].upper()}**, "
             f"{'todos os clientes' if not cfg['limite_clientes'] else 'ate ' + str(cfg['limite_clientes']) + ' clientes'}."
         )
     else:
